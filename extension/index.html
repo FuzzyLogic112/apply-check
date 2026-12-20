@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>报名前检 · 材料核对</title>
+    <link rel="icon" href="icons/48.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="vendor/jszip.min.js" defer></script>
+    <script type="module" src="app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell bar">
+        <img src="icons/48.png" width="34" alt="" /><b>报名前检</b
+        ><span class="separator"></span><span>材料核对工作台</span>
+        <div class="grow"></div>
+        <span class="private">仅在本机处理</span
+        ><button id="demo">载入示例</button><button id="new">更换公告</button>
+      </div>
+    </header>
+    <main class="shell">
+      <section id="intro" hidden>
+        <div class="paper start">
+          <small>开始核对</small>
+          <h1>把报名要求变成一份清单</h1>
+          <p>
+            在招聘公告网页点击扩展图标，或粘贴报名段落。选中文字后点击图标可只读取选区。
+          </p>
+          <textarea
+            id="paste"
+            maxlength="60000"
+            placeholder="粘贴报名时间、报名方式、材料及附件要求…"
+            aria-label="公告正文"
+          ></textarea>
+          <div class="row">
+            <button id="parse" class="primary">生成材料清单</button
+            ><button id="preview">试用模拟公告</button
+            ><button id="back">取消</button>
+          </div>
+        </div>
+      </section>
+      <section id="work" hidden>
+        <div class="headline">
+          <div>
+            <small id="source"></small>
+            <h1 id="title"></h1>
+          </div>
+          <button id="view">对照公告原文 ↗</button>
+        </div>
+        <div class="layout">
+          <div>
+            <section class="paper sheet">
+              <div class="row">
+                <h2>报名材料</h2>
+                <span id="count"></span>
+                <div class="grow"></div>
+                <button id="merge">合并 PDF</button
+                ><button id="add">＋ 添加材料</button>
+              </div>
+              <div class="track"><div id="progress"></div></div>
+              <button id="drop">
+                <svg
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  width="32"
+                >
+                  <path d="M3 12V7h9l3 3h13v15H3Z" />
+                  <path d="M16 22v-8m-4 4 4-4 4 4" /></svg
+                ><span
+                  >拖入文件，或<strong> 从电脑选择</strong
+                  ><em>按文件名匹配，可逐项更换。原件不会被修改</em></span
+                >
+              </button>
+              <input id="files" type="file" multiple hidden />
+              <div id="unmatched"></div>
+              <div class="row tabs">
+                <button id="all" class="active">全部材料</button
+                ><button id="pending">待处理</button>
+                <div class="grow"></div>
+                <span>点击材料名查看依据</span>
+              </div>
+              <div id="list"></div>
+            </section>
+            <section class="paper notes">
+              <h2>需人工核对</h2>
+              <p>
+                程序按文字和文件名匹配，不能判断签名、盖章、资格或证件内容。请核对以下原文，补充漏项并排除不适用项。
+              </p>
+              <ul id="notes"></ul>
+            </section>
+          </div>
+          <aside>
+            <section class="deadline">
+              <div class="row">
+                <span>预计报名截止</span>
+                <div class="grow"></div>
+                <span id="timeState"></span>
+              </div>
+              <strong id="date"></strong>
+              <details>
+                <summary>核对时间原文</summary>
+                <p id="timeQuote"></p>
+                <label
+                  >修正日期和时间<input
+                    id="override"
+                    placeholder="YYYY-MM-DD HH:mm"
+                /></label>
+              </details>
+            </section>
+            <section class="paper meta">
+              <h2>投递信息</h2>
+              <p id="channel"></p>
+              <div class="inputs">
+                <label>姓名<input id="person" placeholder="填写姓名" /></label
+                ><label>岗位编号<input id="code" placeholder="选填" /></label
+                ><label>应聘岗位<input id="job" placeholder="岗位名称" /></label
+                ><label>联系电话<input id="phone" placeholder="选填" /></label>
+              </div>
+              <label
+                >收件邮箱<input
+                  id="email"
+                  type="email"
+                  list="emails"
+                  placeholder="请对照公告填写" /></label
+              ><datalist id="emails"></datalist>
+              <details id="candidates">
+                <summary>核对收件地址</summary>
+                <ul id="mailSources"></ul>
+              </details>
+              <label
+                >邮件主题<input id="subject" placeholder="按原文填写主题"
+              /></label>
+              <div class="row">
+                <button id="copy">复制主题</button
+                ><button id="letter">编辑邮件正文</button>
+              </div>
+              <hr />
+              <label>压缩包名称（不含 .zip）<input id="pack" /></label>
+              <div class="row">
+                <label
+                  >大小上限 MB<input
+                    id="limit"
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="未指定" /></label
+                ><label
+                  >文件命名<select id="rename">
+                    <option value="keep">保留原名</option>
+                    <option value="rule">按材料要求</option>
+                    <option value="seq">序号 + 姓名 + 材料</option>
+                  </select></label
+                >
+              </div>
+              <p id="size"></p>
+              <p id="problem"></p>
+              <label class="ack"
+                ><input
+                  type="checkbox"
+                  id="confirm"
+                />已对照公告核实材料、适用条件、命名及提交方式</label
+              >
+              <button class="primary" id="save">生成报名 ZIP ↓</button>
+              <p>
+                只打包已匹配的文件。公告只收单个 PDF 时，请用「合并
+                PDF」下载，不要提交 ZIP。
+              </p>
+            </section>
+          </aside>
+        </div>
+      </section>
+      <footer>
+        不上传文件，不发送邮件。关闭或刷新后清空本页，提交前请以招聘单位原文为准。
+      </footer>
+    </main>
+    <dialog id="modal">
+      <div class="row">
+        <h2 id="caption"></h2>
+        <div class="grow"></div>
+        <button id="close">关闭</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
