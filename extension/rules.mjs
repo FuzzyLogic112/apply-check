@@ -58,11 +58,24 @@ function dateInfo(s) {
     const a = ds[0],
       b = ds.at(-1);
     if (ds.length === 1 && !/至|止|截|前|结束|以前|到|限/.test(line)) continue;
-    const year = b[1] || a[1],
-      month = b[2] || a[2];
-    if (!year || !month) continue;
-    let hour = +b[5];
+    let year = Number(b[1] || a[1]);
+    const month = Number(b[2] || a[2]);
+    if (!year || !(b[2] || a[2])) continue;
+    // A range such as “2026年12月30日至1月5日” crosses into the next year.
+    if (!b[1] && month < Number(a[2])) {
+      const between = line.slice(a.index + a[0].length, b.index);
+      if (!/至|到|[-—–~～]/.test(between)) return { date: "", line };
+      year++;
+    }
+    const day = Number(b[3]);
+    const minute = Number(b[6] || 0);
+    let hour = Number(b[5] || 0);
     if (/下午|晚上/.test(b[4]) && hour < 12) hour += 12;
+    if (
+      month < 1 || month > 12 ||
+      day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate() ||
+      hour > 24 || minute > 59 || (hour === 24 && minute !== 0)
+    ) return { date: "", line };
     // Daily office hours are not a single timestamp for email applications.
     const officeHours =
       /上午.{1,14}[-至].{1,16}下午|线下报名时间|工作日上午/.test(line);
@@ -73,8 +86,8 @@ function dateInfo(s) {
         "-" +
         pad(month) +
         "-" +
-        pad(b[3]) +
-        (!officeHours && b[5] ? " " + pad(hour) + ":" + pad(b[6] || 0) : ""),
+        pad(day) +
+        (!officeHours && b[5] ? " " + pad(hour) + ":" + pad(minute) : ""),
       line,
       officeHours,
     };

@@ -26,6 +26,35 @@ test("开放式报名不猜日期", () =>
     parse("报名时间：自即日起至岗位招满为止。面试时间：2025年12月1日。").date,
     "",
   ));
+test("跨年区间只在结束日期省略年份时向后推一年", () => {
+  assert.equal(
+    parse("报名时间：2026年12月30日到1月5日下午4点").date,
+    "2027-01-05 16:00",
+  );
+  assert.equal(
+    parse("报名时间：2027年12月30日至2月29日24:00").date,
+    "2028-02-29 24:00",
+  );
+  assert.equal(
+    parse("报名时间：2026年12月30日至2027年1月2日08:30").date,
+    "2027-01-02 08:30",
+  );
+  assert.equal(parse("报名时间：2026年8月1日至5日").date, "2026-08-05");
+});
+test("无效的日期和时间留给用户核对，保留原文", () => {
+  for (const value of [
+    "2026年2月29日",
+    "2026年4月31日",
+    "2026年13月1日",
+    "2026年12月1日24:01",
+    "2026年12月1日23:60",
+    "2026年12月1日25:00",
+  ]) {
+    const result = parse("报名截止时间：" + value);
+    assert.equal(result.date, "", value);
+    assert.ok(result.line.includes(value));
+  }
+});
 test("只用明确目的的邮箱", () => {
   const x = parse(
     "监督邮箱：report@example.com。请发送至报名邮箱 jobs @ example.org。",
